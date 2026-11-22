@@ -25,6 +25,7 @@ button{background:linear-gradient(180deg,#c01526,#8e0d1a);color:#fff;border:0;bo
 button[disabled]{opacity:.6}.msg{margin-top:12px;padding:12px 14px;border-radius:6px;display:none;font-weight:600}
 .msg.err{display:block;background:#3b1118;border:1px solid #7a1d2a}.msg.ok{display:block;background:#0f3320;border:1px solid #1f6b40}
 .lg{position:relative;border:1px solid var(--line);border-radius:7px;padding:4px 12px 12px;margin-top:12px;background:#0c1520}
+.lg .two{margin-top:2px}.lgp{margin-top:10px}.lgp .pic{width:64px;height:64px}
 .lg .three{display:grid;grid-template-columns:1.3fr .8fr 1.3fr;gap:0 12px}@media(max-width:560px){.lg .three{grid-template-columns:1fr}}
 .lg.more{padding-top:22px}.lg .x{position:absolute;top:4px;right:8px;width:auto;background:none;border:0;color:var(--dim);font-size:13px;padding:4px 6px;font-weight:600}
 .add{margin-top:12px;width:auto;background:#1a2738;border:1px solid var(--fline);padding:10px 14px;font-size:13.5px}
@@ -46,7 +47,7 @@ button[disabled]{opacity:.6}.msg{margin-top:12px;padding:12px 14px;border-radius
 <div><label for="favorite_car">Favorite car</label><input id="favorite_car" type="text" maxlength="90"></div>
 </div><div><label for="social_link">Social handle or racing link</label><input id="social_link" type="text" maxlength="100" placeholder="@handle or https://…"></div></div>
 <label for="bio">Short driver bio / achievements <span class="count" id="bioCount">0 / 360</span></label><textarea id="bio" maxlength="360" placeholder="A sentence or two the commentators can use."></textarea></section>
-<section class="card"><h2>Leagues you race in</h2><p>One line per league. The <b>league ID</b> is the league's number in iRacing (shown on the league's page and in its web address). <b>Your name in the league</b> is how its standings show you, if it differs from iRacing.</p>
+<section class="card"><h2>Leagues you race in</h2><p>One line per league. The <b>league ID</b> is the league's number in iRacing (shown on the league's page and in its web address). <b>Your name in the league</b> is how its standings show you, if it differs from iRacing. Your team, sponsor and photo for a league are shown in that league's broadcasts instead of the ones above; leave them empty to use the ones above.</p>
 <div id="leagues"></div><button type="button" class="add" id="addLeague">+ Add another league</button></section>
 <section class="card"><h2>Driver photo</h2><p>A clear head-and-shoulders photo works best. It is shrunk and its hidden camera and location details are removed before it is sent.</p>
 <div class="photo"><div class="pic" id="pic">No photo</div><label class="file">Choose a photo<input id="photo" type="file" accept="image/*"></label></div></section>
@@ -54,10 +55,11 @@ button[disabled]{opacity:.6}.msg{margin-top:12px;padding:12px 14px;border-radius
 <label class="check"><input type="radio" name="adult" value="yes" checked> I am 18 or older</label>
 <label class="check"><input type="radio" name="adult" value="no"> I am under 18 (enter your age above)</label>
 <label class="check" id="guardianRow" hidden><input id="guardian_consent" type="checkbox"> I am this driver's parent or guardian, and I agree to these details and photo being shown on league broadcasts.</label>
-<label class="check"><input id="consent" type="checkbox"> I agree to these details and my photo being shown on the league's broadcasts and graphics.</label></section>
+<label class="check"><input id="consent" type="checkbox"> I agree to these details and my photo being shown on the league's broadcasts and graphics.</label>
+<label class="check"><input id="share_directory" type="checkbox"> Also share my profile with every broadcaster who uses SRI, so it shows in any SRI broadcast I race in. Signature eSports checks it first.</label></section>
 <input class="hp" id="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
 <button id="send" type="submit">Submit my profile</button><div id="msg" class="msg" role="status"></div>
-<p class="fine">Only your league's broadcaster can see what you send. Nothing is shown until they approve it.</p>
+<p class="fine">Your league's broadcaster sees what you send. If you tick the sharing box, Signature eSports checks your profile before any other SRI broadcaster can use it. Nothing is shown until it is approved, and sending again updates it.</p>
 </form></main><script>
 const API='https://sri-driver-inbox.jlfollow.workers.dev';const $=id=>document.getElementById(id);let photo='';
 const leagueCode=(new URLSearchParams(location.search).get('league')||'').trim().toUpperCase();
@@ -67,13 +69,15 @@ if(leagueCode){fetch(API+'/api/league?code='+encodeURIComponent(leagueCode)).the
  else{to.textContent=d.error||'This league link is not valid.';$('send').disabled=true;}}).catch(()=>{});}
 document.querySelectorAll('input[name=adult]').forEach(r=>r.addEventListener('change',()=>{$('guardianRow').hidden=document.querySelector('input[name=adult]:checked').value!=='no';}));
 $('bio').addEventListener('input',()=>{$('bioCount').textContent=$('bio').value.length+' / 360';});
+async function shrink(file,max,q){const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});const s=Math.min(1,max/Math.max(bmp.width,bmp.height));
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q);}
 $('photo').addEventListener('change',async e=>{photo='';$('pic').textContent='No photo';const file=e.target.files&&e.target.files[0];if(!file)return;
- try{const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});const s=Math.min(1,1000/Math.max(bmp.width,bmp.height));
- const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
- photo=c.toDataURL('image/jpeg',.86);const img=document.createElement('img');img.alt='Your photo';img.src=photo;$('pic').textContent='';$('pic').appendChild(img);}
+ try{photo=await shrink(file,1000,.86);const img=document.createElement('img');img.alt='Your photo';img.src=photo;$('pic').textContent='';$('pic').appendChild(img);}
  catch(_){show('That photo could not be read. Try a JPEG or PNG.',false);}});
 function leagueRow(){const n=$('leagues').children.length;if(n>=10)return;const d=document.createElement('div');d.className='lg';
- d.innerHTML='<div class="three"><div><label>League name</label><input type="text" data-k="league_name" maxlength="100"></div><div><label>League ID</label><input type="text" data-k="league_id" inputmode="numeric" maxlength="9" placeholder="e.g. 4521"></div><div><label>Your name in this league</label><input type="text" data-k="name_in_league" maxlength="100"></div></div>';
+ d.innerHTML='<div class="three"><div><label>League name</label><input type="text" data-k="league_name" maxlength="100"></div><div><label>League ID</label><input type="text" data-k="league_id" inputmode="numeric" maxlength="9" placeholder="e.g. 4521"></div><div><label>Your name in this league</label><input type="text" data-k="name_in_league" maxlength="100"></div></div><div class="two"><div><label>Your team in this league</label><input type="text" data-k="team" maxlength="90"></div><div><label>Your sponsor in this league</label><input type="text" data-k="sponsor" maxlength="90"></div></div><div class="photo lgp"><div class="pic">No photo</div><label class="file">Photo for this league <small>(optional)</small><input type="file" accept="image/*"></label></div>';
+ const lf=d.querySelector('.lgp input'),lp=d.querySelector('.lgp .pic');lf.addEventListener('change',async e=>{delete d.dataset.photo;lp.textContent='No photo';const file=e.target.files&&e.target.files[0];if(!file)return;
+ try{const s=await shrink(file,480,.82);d.dataset.photo=s;const img=document.createElement('img');img.alt='League photo';img.src=s;lp.textContent='';lp.appendChild(img);}catch(_){show('That photo could not be read. Try a JPEG or PNG.',false);}});
  if(n>0){d.classList.add('more');const x=document.createElement('button');x.type='button';x.className='x';x.textContent='Remove';x.onclick=()=>d.remove();d.appendChild(x);}
  $('leagues').appendChild(d);$('addLeague').hidden=$('leagues').children.length>=10;}
 leagueRow();$('addLeague').addEventListener('click',()=>{leagueRow();const l=$('leagues').lastElementChild;if(l)l.querySelector('input').focus();});
@@ -81,7 +85,7 @@ function show(t,ok){const m=$('msg');m.textContent=t;m.className='msg '+(ok?'ok'
 $('f').addEventListener('submit',async e=>{e.preventDefault();const adult=document.querySelector('input[name=adult]:checked').value==='yes';
  const body={user_id:$('user_id').value.trim(),name:$('name').value,number:$('number').value,team:$('team').value,hometown:$('hometown').value,bio:$('bio').value,
   favorite_track:$('favorite_track').value,favorite_car:$('favorite_car').value,
-  leagues:[...document.querySelectorAll('#leagues .lg')].map(r=>{const o={};r.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim());return o;}),social_link:$('social_link').value,
+  leagues:[...document.querySelectorAll('#leagues .lg')].map(r=>{const o={};r.querySelectorAll('input[data-k]').forEach(i=>o[i.dataset.k]=i.value.trim());if(r.dataset.photo)o.photo_base64=r.dataset.photo;return o;}),share_directory:$('share_directory').checked,social_link:$('social_link').value,
   age:$('age').value.trim(),adult,league_code:leagueCode,share_age:$('share_age').checked,guardian_consent:$('guardian_consent').checked,consent:$('consent').checked,photo_base64:photo,website:$('website').value};
  $('send').disabled=true;show('Sending…',true);
  try{const r=await fetch(API+'/submit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));
