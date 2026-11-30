@@ -1,0 +1,45 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-src https://vdo.ninja; img-src 'self' data:"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SRI · Driver Cam</title>
+<!-- v0.9.9 (operator 2026-11-30 09:35: "I want drivers to be able to connect their cameras to our software ... 1 resource to do it all would be
+     great"). The driver's camera page. His SRI link (Desk → Driver cams → COPY LINKS) carries the stream name SRI made for him (?id=) and his
+     name (?n=). This page sends his camera, video only, through VDO.Ninja under that name; the broadcaster's SRI watches the same name. Nothing
+     is typed, nothing is stored here, and no microphone is sent. -->
+<style>
+:root{--bg:#08101a;--card:#0f1824;--line:#22324a;--ink:#eef2f7;--dim:#9fb0c4;--gold:#f2b84b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:22px 14px 60px}
+.hero{border-radius:8px;border-top:3px solid #d01a2c;padding:22px 20px 24px;margin-bottom:14px;
+ background:radial-gradient(120% 140% at 55% 0%,#b0121f 0%,#6e0a16 45%,#1b0d16 100%)}
+.eyebrow{margin:0 0 6px;color:var(--gold);font-size:11.5px;font-weight:700;letter-spacing:.14em}
+.hero h1{margin:0;font-size:clamp(24px,5.5vw,30px);line-height:1.15}.hero p{margin:12px 0 0;color:#f3dfe2;max-width:62ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px 18px 20px;margin-bottom:14px}
+.card h2{margin:0 0 8px;font-size:17px}.card ol{margin:0;padding-left:20px;color:var(--dim)}.card li{margin:4px 0}.card b{color:var(--ink)}
+.cam{position:relative;width:100%;aspect-ratio:16/9;min-height:320px;border-radius:8px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.cam iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.bad{background:#3b1118;border:1px solid #7a1d2a;border-radius:6px;padding:14px;font-weight:600}
+.fine{color:var(--dim);font-size:12.5px;margin:12px 2px 0}[hidden]{display:none!important}
+</style></head><body><main>
+<header class="hero"><p class="eyebrow">SIGNATURE RACE INTELLIGENCE · DRIVER CAM</p><h1 id="hi">Your Driver Cam</h1>
+<p>This page sends your camera to the broadcast. It is video only: your microphone is never sent. Keep this page open while you race.</p></header>
+<p class="bad" id="bad" hidden>This link is not complete. Ask the broadcaster for your own Driver Cam link.</p>
+<section class="card" id="steps" hidden><h2>Three steps</h2><ol>
+<li>Use <b>Chrome</b> or <b>Edge</b> (a phone works too). Allow the camera when the browser asks.</li>
+<li>Pick your camera below and press <b>START</b>.</li>
+<li>Leave this tab open (you can put iRacing on top of it). If you close it, the broadcaster stops seeing you.</li></ol></section>
+<div class="cam" id="camBox" hidden></div>
+<p class="fine" id="fine" hidden>Your video goes straight from you to the broadcaster through VDO.Ninja, a free peer-to-peer video service. This is your own link: please do not share it.</p>
+</main><script>
+(function(){
+  var q=new URLSearchParams(location.search), id=q.get('id')||'', name=(q.get('n')||'').replace(/[\u0000-\u001f]/g,'').trim().slice(0,40);
+  if(!/^sri[a-z2-9]{16}$/.test(id)){document.getElementById('bad').hidden=false;return;}
+  if(name)document.getElementById('hi').textContent=name+"'s Driver Cam";
+  var f=document.createElement('iframe');
+  f.title='Driver cam';
+  f.allow='camera;autoplay;fullscreen';
+  f.referrerPolicy='no-referrer';
+  /* &webcam: camera only (no screen share); &audiodevice=0: no microphone; the label is what VDO.Ninja calls the stream */
+  f.src='https://vdo.ninja/?push='+encodeURIComponent(id)+'&webcam&audiodevice=0&label='+encodeURIComponent(name||'SRI driver');
+  document.getElementById('camBox').appendChild(f);
+  ['steps','camBox','fine'].forEach(function(x){document.getElementById(x).hidden=false;});
+})();
+</script></body></html>
