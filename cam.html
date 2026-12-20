@@ -38,7 +38,8 @@ main{max-width:860px;margin:0 auto;padding:22px 14px 60px}
   f.allow='camera;autoplay;fullscreen';
   f.referrerPolicy='no-referrer';
   /* &webcam: camera only (no screen share); &audiodevice=0: no microphone; the label is what VDO.Ninja calls the stream */
-  f.src='https://vdo.ninja/?push='+encodeURIComponent(id)+'&webcam&audiodevice=0&label='+encodeURIComponent(name||'SRI driver');
+  /* v0.10.7: &quality=1 asks the camera for 720p (VDO.Ninja otherwise picks a size by itself), so every driver cam is sharp on air */
+  f.src='https://vdo.ninja/?push='+encodeURIComponent(id)+'&webcam&quality=1&audiodevice=0&label='+encodeURIComponent(name||'SRI driver');
   document.getElementById('camBox').appendChild(f);
   ['steps','camBox','fine'].forEach(function(x){document.getElementById(x).hidden=false;});
 })();
